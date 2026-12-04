@@ -1,0 +1,2283 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>প্রতিশ্রুতি সেবা উন্নয়নমূলক সংস্থা | ইভেন্ট পোর্টাল ও আইডি কার্ড জেনারেটর</title>
+
+  <!-- Bangla Typography: Hind Siliguri & Noto Sans Bengali -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- QRCode.js CDN (with built-in pure JS fallback renderer) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- html2canvas CDN (with built-in print/canvas fallback) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brandNavy: '#1B2963',
+            brandNavyDark: '#111A42',
+            brandRed: '#C8232C',
+            brandRedDark: '#9E1920',
+          },
+          fontFamily: {
+            sans: ['"Hind Siliguri"', '"Noto Sans Bengali"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+      background-color: #f3f5fa;
+      color: #1e293b;
+    }
+
+    /* Subtle ID Card Background Pattern */
+    .id-card-pattern {
+      background-color: #ffffff;
+      background-image: radial-gradient(#1b296314 1.1px, transparent 1.1px);
+      background-size: 14px 14px;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Clean Print View for ID Card & QR Entry Pass */
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      body * {
+        visibility: hidden;
+      }
+      #print-target,
+      #print-target * {
+        visibility: visible;
+      }
+      #print-target {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0 !important;
+        padding: 12px !important;
+        box-shadow: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div
+    id="toast-container"
+    class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+    aria-live="polite"
+  ></div>
+
+  <!-- Custom Confirmation Modal -->
+  <div
+    id="confirm-modal"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+      <div class="flex items-center gap-3 text-brandRed mb-3">
+        <div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-slate-900">নিশ্চিত করুন</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed">
+        আপনি কি এই কাজটি করতে নিশ্চিত?
+      </p>
+      <div class="flex justify-end gap-3">
+        <button
+          type="button"
+          id="confirm-cancel-btn"
+          class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition"
+        >
+          বাতিল
+        </button>
+        <button
+          type="button"
+          id="confirm-ok-btn"
+          class="px-4 py-2 rounded-xl bg-brandRed text-white text-sm font-semibold hover:bg-brandRedDark transition shadow-xs"
+        >
+          নিশ্চিত করুন
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Password Modal -->
+  <div
+    id="admin-login-modal"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100 relative">
+      <button
+        type="button"
+        onclick="closeAdminLoginModal()"
+        aria-label="বন্ধ করুন"
+        class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition"
+      >
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-brandNavy/10 text-brandNavy flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="shield-check" class="w-8 h-8"></i>
+        </div>
+        <h2 class="text-xl font-bold text-brandNavy">অ্যাডমিন প্যানেল লগইন</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+          সদস্য তালিকা, উপস্থিতি, ব্যাকআপ এবং সেটিংস পরিচালনা করুন
+        </p>
+      </div>
+
+      <form id="admin-login-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1.5">অ্যাডমিন পাসওয়ার্ড</label>
+          <div class="relative">
+            <input
+              type="password"
+              id="admin-password-input"
+              required
+              placeholder="পাসওয়ার্ড লিখুন..."
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brandNavy focus:ring-2 focus:ring-brandNavy/20 outline-none pr-11 text-sm"
+            />
+            <button
+              type="button"
+              onclick="toggleAdminPasswordVisibility()"
+              aria-label="পাসওয়ার্ড দেখুন"
+              class="absolute right-3 top-3 text-slate-400 hover:text-slate-600 p-0.5"
+            >
+              <i data-lucide="eye" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="mt-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex items-center gap-2">
+            <i data-lucide="key-round" class="w-4 h-4 text-brandNavy shrink-0"></i>
+            <span>ডিফল্ট পাসওয়ার্ড: <strong class="font-mono text-brandRed">admin2017</strong> (অ্যাডমিন সেটিংস থেকে বদলানো যাবে)</span>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3 rounded-xl bg-brandNavy hover:bg-brandNavyDark text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2"
+        >
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>ড্যাশবোর্ডে প্রবেশ করুন</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Header & Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand Identity -->
+        <div
+          onclick="switchMainTab('register')"
+          class="flex items-center gap-3.5 cursor-pointer group"
+        >
+          <div
+            id="header-logo-container"
+            class="w-14 h-14 sm:w-16 sm:h-16 rounded-full border-2 border-slate-900 bg-white p-0.5 shadow-xs flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-[1.02] transition"
+          ></div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 id="ui-org-name" class="text-lg sm:text-2xl font-bold text-brandNavy leading-tight">
+                প্রতিশ্রুতি সেবা উন্নয়নমূলক সংস্থা
+              </h1>
+              <span class="px-2.5 py-0.5 rounded-full bg-red-50 text-brandRed border border-red-200 text-xs font-bold">
+                স্থাপিত: ২০১৭ খ্রিঃ
+              </span>
+            </div>
+            <p id="ui-org-tagline" class="text-xs sm:text-sm text-slate-600 mt-0.5">
+              মানবতার সেবায় ও সামাজিক উন্নয়নে অঙ্গীকারবদ্ধ
+            </p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation Tabs -->
+        <nav aria-label="প্রধান মেনু" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 lg:pb-0">
+          <button
+            type="button"
+            id="nav-btn-register"
+            onclick="switchMainTab('register')"
+            class="main-nav-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition bg-brandNavy text-white shadow-xs"
+          >
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>রেজিস্ট্রেশন ও কার্ড</span>
+          </button>
+
+          <button
+            type="button"
+            id="nav-btn-verify"
+            onclick="switchMainTab('verify')"
+            class="main-nav-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-700 hover:bg-slate-100"
+          >
+            <i data-lucide="qr-code" class="w-4 h-4"></i>
+            <span>গেট যাচাইকরণ</span>
+          </button>
+
+          <button
+            type="button"
+            id="nav-btn-admin"
+            onclick="openAdminPanelFlow()"
+            class="main-nav-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-700 hover:bg-slate-100 border border-slate-200"
+          >
+            <i data-lucide="layout-dashboard" class="w-4 h-4 text-brandRed"></i>
+            <span>অ্যাডমিন প্যানেল</span>
+          </button>
+
+          <button
+            type="button"
+            id="nav-btn-github"
+            onclick="switchMainTab('github')"
+            class="main-nav-btn flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-700 hover:bg-slate-100 border border-slate-200"
+          >
+            <i data-lucide="github" class="w-4 h-4 text-brandNavy"></i>
+            <span>GitHub পাবলিশ গাইড</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Active Event Banner -->
+  <div class="bg-gradient-to-r from-brandNavy via-brandNavyDark to-brandNavy text-white py-2.5 px-4 shadow-inner no-print">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm">
+      <div class="flex items-center gap-2 text-center sm:text-left">
+        <span class="px-2 py-0.5 rounded-md bg-brandRed text-white font-bold text-xs shrink-0">
+          চলমান ইভেন্ট
+        </span>
+        <span id="ui-banner-event-name" class="font-semibold">
+          বার্ষিক সাধারণ সভা ও সামাজিক উন্নয়ন সম্মেলন ২০২৬
+        </span>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-4 text-slate-200 text-xs">
+        <span class="inline-flex items-center gap-1">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 text-red-300"></i>
+          <span id="ui-banner-event-date">২০ ডিসেম্বর ২০২৬, সকাল ১০:০০ টা</span>
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5 text-red-300"></i>
+          <span id="ui-banner-event-venue">কেন্দ্রীয় মিলনায়তন, প্রতিশ্রুতি ভবন</span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: REGISTRATION, QR ENTRY PASS & OFFICIAL ID CARD GENERATOR        -->
+    <!-- ===================================================================== -->
+    <section id="section-register" class="main-section space-y-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+
+        <!-- Left Column: Organization Card & Quick Lookup -->
+        <div class="lg:col-span-4 space-y-6 no-print">
+          <div class="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/90">
+            <div class="flex flex-col items-center text-center pb-5 border-b border-slate-100">
+              <div
+                id="sidebar-logo-container"
+                class="w-28 h-28 rounded-full border-2 border-slate-900 bg-white p-1 shadow-md mb-3.5 flex items-center justify-center overflow-hidden"
+              ></div>
+              <h2 class="text-lg font-bold text-brandNavy">প্রতিশ্রুতি সেবা উন্নয়নমূলক সংস্থা</h2>
+              <p class="text-xs font-bold text-brandRed mt-0.5">স্থাপিত: ২০১৭ খ্রিঃ</p>
+              <p class="text-xs text-slate-600 mt-2.5 leading-relaxed">
+                সামাজিক কল্যাণ, স্বেচ্ছাসেবা, রক্তদান ও মানবিক উন্নয়নে নিবেদিত একটি অরাজনৈতিক সেবামূলক প্রতিষ্ঠান।
+              </p>
+            </div>
+
+            <div class="pt-4 space-y-2.5 text-xs">
+              <div class="flex items-start gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <i data-lucide="sparkles" class="w-4 h-4 text-brandRed shrink-0 mt-0.5"></i>
+                <div>
+                  <span class="font-bold text-slate-800 block">তাৎক্ষণিক QR প্রবেশপত্র ও আইডি কার্ড</span>
+                  <span class="text-slate-600">রেজিস্ট্রেশনের সাথে সাথেই প্রিন্ট বা PNG ডাউনলোড করুন।</span>
+                </div>
+              </div>
+              <div class="flex items-start gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <i data-lucide="shield-check" class="w-4 h-4 text-brandNavy shrink-0 mt-0.5"></i>
+                <div>
+                  <span class="font-bold text-slate-800 block">স্মার্ট গেট ভেরিফিকেশন</span>
+                  <span class="text-slate-600">প্রত্যেক সদস্যের জন্য স্বতন্ত্র রেজিস্ট্রেশন আইডি ও QR কোড।</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Existing Card Lookup Box -->
+          <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200/90">
+            <h3 class="text-sm font-bold text-brandNavy flex items-center gap-2 mb-2">
+              <i data-lucide="search" class="w-4 h-4 text-brandRed"></i>
+              <span>আগের রেজিস্ট্রেশন কার্ড খুঁজুন</span>
+            </h3>
+            <p class="text-xs text-slate-500 mb-3">
+              রেজিস্ট্রেশন আইডি (যেমন: <span class="font-mono">PSU-2026-1001</span>) বা মোবাইল নম্বর দিন।
+            </p>
+            <form id="quick-lookup-form" class="flex gap-2">
+              <input
+                type="text"
+                id="quick-lookup-input"
+                placeholder="আইডি বা মোবাইল..."
+                class="flex-grow min-w-0 px-3.5 py-2 rounded-xl border border-slate-200 focus:border-brandNavy outline-none text-xs sm:text-sm"
+              />
+              <button
+                type="submit"
+                class="px-4 py-2 rounded-xl bg-brandNavy hover:bg-brandNavyDark text-white text-xs sm:text-sm font-bold transition shrink-0"
+              >
+                খুঁজুন
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Column: Registration Form -->
+        <div class="lg:col-span-8 no-print">
+          <div class="bg-white rounded-2xl shadow-xs border border-slate-200/90 overflow-hidden">
+            <div class="bg-brandNavy px-6 py-4 text-white flex items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg sm:text-xl font-bold flex items-center gap-2">
+                  <i data-lucide="clipboard-list" class="w-5 h-5 text-red-300"></i>
+                  <span>ইভেন্ট রেজিস্ট্রেশন ও সদস্য ফর্ম</span>
+                </h2>
+                <p class="text-xs text-slate-200 mt-0.5">
+                  সঠিক তথ্য দিয়ে ফর্ম পূরণ করলে স্বয়ংক্রিয়ভাবে প্রবেশপত্র ও আইডি কার্ড তৈরি হবে
+                </p>
+              </div>
+              <span class="hidden sm:inline-block px-3 py-1 rounded-full bg-white/10 text-xs font-semibold">
+                স্থাপিত: ২০১৭ খ্রিঃ
+              </span>
+            </div>
+
+            <form id="registration-form" class="p-6 sm:p-7 space-y-5">
+              <!-- Photo Upload & Live Preview -->
+              <div class="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300">
+                <div class="w-24 h-24 rounded-2xl bg-white border-2 border-brandNavy/25 overflow-hidden flex items-center justify-center shrink-0 shadow-2xs">
+                  <img id="reg-photo-preview" src="" alt="ছবি প্রিভিউ" class="w-full h-full object-cover hidden" />
+                  <div id="reg-photo-placeholder" class="text-center text-slate-400 p-2">
+                    <i data-lucide="camera" class="w-7 h-7 mx-auto mb-1"></i>
+                    <span class="text-[11px] block">ছবি নেই</span>
+                  </div>
+                </div>
+                <div class="flex-grow text-center sm:text-left">
+                  <label class="block text-sm font-bold text-slate-800 mb-1">
+                    অংশগ্রহণকারীর ছবি (ঐচ্ছিক, না দিলে ডিফল্ট অ্যাভাটার ব্যবহৃত হবে)
+                  </label>
+                  <p class="text-xs text-slate-500 mb-2.5">
+                    আইডি কার্ড ও প্রবেশপত্রে ব্যবহারের জন্য স্পষ্ট ছবি নির্বাচন করুন (JPG/PNG/WEBP)
+                  </p>
+                  <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    <label class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brandNavy hover:bg-brandNavyDark text-white text-xs font-bold transition shadow-2xs">
+                      <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                      <span>ছবি নির্বাচন করুন</span>
+                      <input type="file" id="reg-photo-input" accept="image/*" class="hidden" onchange="onRegPhotoSelected(event)" />
+                    </label>
+                    <button
+                      type="button"
+                      id="reg-photo-clear-btn"
+                      onclick="clearRegPhoto()"
+                      class="hidden px-3 py-2 rounded-xl bg-red-50 text-brandRed hover:bg-red-100 text-xs font-bold transition"
+                    >
+                      ছবি মুছুন
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Input Grid -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Full Name -->
+                <div>
+                  <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                    পূর্ণ নাম (বাংলা / English) <span class="text-brandRed">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="reg-fullname"
+                    required
+                    placeholder="যেমন: মোঃ মাহবুবুর রহমান"
+                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brandNavy focus:ring-2 focus:ring-brandNavy/20 outline-none text-sm"
+                  />
+                </div>
+
+                <!-- Role / Category -->
+                <div>
+                  <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                    পদবী / ক্যাটাগরি <span class="text-brandRed">*</span>
+                  </label>
+                  <select
+                    id="reg-role"
+                    required
+                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brandNavy focus:ring-2 focus:ring-brandNavy/20 outline-none text-sm bg-white"
+                  >
+                    <option value="সদস্য">সদস্য</option>
+                    <option value="স্বেচ্ছাসেবক">স্বেচ্ছাসেবক</option>
+                    <option value="কার্যনির্বাহী সদস্য">কার্যনির্বাহী সদস্য</option>
+                    <option value="উপদেষ্টা">উপদেষ্টা</option>
+                    <option value="অতিথি">অতিথি</option>
+                  </select>
+                </div>
+
+                <!-- Phone Number -->
+                <div>
+                  <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                    মোবাইল নম্বর <span class="text-brandRed">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    id="reg-phone"
+                    required
+                    placeholder="017XXXXXXXX"
+                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brandNavy focus:ring-2 focus:ring-brandNavy/20 outline-none text-sm font-mono"
+                  />
+                </div>
+
+                <!-- Email (Optional) -->
+                <div>
+                  <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                    ইমেইল ঠিকানা (ঐচ্ছিক)
+                  </label>
+                  <input
+                    type="email"
+                    id="reg-email"
+                    placeholder="example@email.com"
+                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brandNavy focus:ring-2 focus:ring-brandNavy/20 outline-none text-sm"
+                  />
+                </div>
+
+                <!-- Blood Group -->
+                <div>
+                  <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                    রক্তের গ্রুপ <span class="text-brandRed">*</span>
+                  </label>
+                  <select
+                    id="reg-blood"
+                    required
+                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brandNavy focus:ring-2 focus:ring-brandNavy/20 outline-none text-sm bg-white"
+                  >
+                    <option value="">নির্বাচন করুন</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                  </select>
+                </div>
+
+                <!-- Event Name (Pre-filled & Editable) -->
+                <div>
+                  <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                    ইভেন্টের নাম <span class="text-brandRed">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="reg-event-name"
+                    required
+                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brandNavy focus:ring-2 focus:ring-brandNavy/20 outline-none text-sm font-medium bg-slate-50/70"
+                  />
+                </div>
+              </div>
+
+              <!-- Address / Thana / District -->
+              <div>
+                <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                  ঠিকানা / থানা / জেলা <span class="text-brandRed">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="reg-address"
+                  required
+                  placeholder="যেমন: গ্রাম/মহল্লা, থানা/উপজেলা, জেলা"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brandNavy focus:ring-2 focus:ring-brandNavy/20 outline-none text-sm"
+                />
+              </div>
+
+              <!-- Submit Action -->
+              <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <span class="text-xs text-slate-500">
+                  তথ্য সংরক্ষণের পর নিচে প্রবেশপত্র ও আইডি কার্ড প্রদর্শিত হবে।
+                </span>
+                <button
+                  type="submit"
+                  class="w-full sm:w-auto px-7 py-3 rounded-xl bg-brandRed hover:bg-brandRedDark text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2"
+                >
+                  <i data-lucide="badge-check" class="w-4 h-4"></i>
+                  <span>রেজিস্ট্রেশন ও কার্ড তৈরি করুন</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Generated Pass & ID Card Showcase -->
+      <div id="card-showcase-section" class="space-y-5 pt-2">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/90 flex flex-wrap items-center justify-between gap-3 no-print">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center gap-1">
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+              <span>প্রবেশপত্র ও আইডি কার্ড প্রস্তুত</span>
+            </span>
+            <span id="showcase-reg-id" class="font-mono text-sm font-bold text-brandNavy">PSU-2026-1001</span>
+            <span id="showcase-sample-badge" class="hidden px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-semibold">
+              নমুনা রেকর্ড (ডেমো)
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onclick="downloadCardAsPNG('official-id-card', 'Official_ID_Card')"
+              class="px-4 py-2 rounded-xl bg-brandNavy hover:bg-brandNavyDark text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-2xs"
+            >
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>আইডি কার্ড PNG ডাউনলোড</span>
+            </button>
+            <button
+              type="button"
+              onclick="downloadCardAsPNG('event-entry-pass', 'Event_QR_Pass')"
+              class="px-4 py-2 rounded-xl bg-brandRed hover:bg-brandRedDark text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-2xs"
+            >
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>প্রবেশপত্র PNG ডাউনলোড</span>
+            </button>
+            <button
+              type="button"
+              onclick="window.print()"
+              class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-2xs"
+            >
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>প্রিন্ট করুন</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Printable Area Containing Both Official ID Card & Event QR Entry Pass -->
+        <div id="print-target" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start justify-items-center">
+
+          <!-- 1. OFFICIAL ID CARD (অফিশিয়াল আইডি কার্ড) -->
+          <div class="lg:col-span-5 w-full flex flex-col items-center">
+            <span class="text-xs font-bold text-slate-500 mb-2.5 no-print">অফিশিয়াল আইডি কার্ড (Official ID Card)</span>
+
+            <div
+              id="official-id-card"
+              class="w-[330px] max-w-full rounded-2xl overflow-hidden shadow-lg border border-slate-300 id-card-pattern flex flex-col"
+            >
+              <!-- Card Top Header -->
+              <div class="bg-brandNavy pt-4 pb-11 px-4 text-white text-center relative">
+                <div class="flex items-center justify-center gap-2.5">
+                  <div
+                    id="idcard-logo-slot"
+                    class="w-11 h-11 rounded-full bg-white border border-slate-900 p-0.5 flex items-center justify-center overflow-hidden shrink-0"
+                  ></div>
+                  <div class="text-left">
+                    <h3 class="idcard-org-title text-sm font-bold leading-tight">প্রতিশ্রুতি সেবা উন্নয়নমূলক সংস্থা</h3>
+                    <p class="text-[10px] text-red-300 font-bold">স্থাপিত: ২০১৭ খ্রিঃ</p>
+                  </div>
+                </div>
+                <div class="mt-2 inline-block px-3 py-0.5 rounded-full bg-brandRed text-[11px] font-bold tracking-wide">
+                  অফিশিয়াল পরিচয়পত্র (ID CARD)
+                </div>
+                <div class="absolute bottom-0 inset-x-0 h-2 bg-brandRed"></div>
+              </div>
+
+              <!-- Member Photo -->
+              <div class="-mt-9 flex justify-center z-10">
+                <div class="w-24 h-24 rounded-2xl bg-white p-1 border-2 border-brandNavy shadow-md overflow-hidden">
+                  <img id="idcard-photo" src="" alt="সদস্যের ছবি" class="w-full h-full object-cover rounded-xl" />
+                </div>
+              </div>
+
+              <!-- Member Details -->
+              <div class="px-5 pt-3 pb-4 text-center flex-grow">
+                <h4 id="idcard-name" class="text-lg font-bold text-brandNavy leading-snug">-</h4>
+                <span
+                  id="idcard-role"
+                  class="inline-block mt-1 px-3 py-0.5 rounded-full bg-brandNavy/10 text-brandNavy text-xs font-bold"
+                >
+                  সদস্য
+                </span>
+
+                <div class="mt-3.5 bg-white/95 rounded-xl p-3 border border-slate-200/90 text-left space-y-1.5 text-xs">
+                  <div class="flex justify-between border-b border-slate-100 pb-1">
+                    <span class="text-slate-500">আইডি নং:</span>
+                    <span id="idcard-id" class="font-mono font-bold text-brandRed">-</span>
+                  </div>
+                  <div class="flex justify-between border-b border-slate-100 pb-1">
+                    <span class="text-slate-500">মোবাইল:</span>
+                    <span id="idcard-phone" class="font-mono font-semibold text-slate-800">-</span>
+                  </div>
+                  <div class="flex justify-between border-b border-slate-100 pb-1">
+                    <span class="text-slate-500">রক্তের গ্রুপ:</span>
+                    <span id="idcard-blood" class="font-bold text-brandRed">-</span>
+                  </div>
+                  <div class="flex justify-between gap-2">
+                    <span class="text-slate-500 shrink-0">ঠিকানা:</span>
+                    <span id="idcard-address" class="font-medium text-slate-700 text-right truncate">-</span>
+                  </div>
+                </div>
+
+                <!-- QR & Authority Signature -->
+                <div class="mt-4 pt-2 flex items-end justify-between gap-2">
+                  <div class="p-1 bg-white rounded-lg border border-slate-200 shrink-0">
+                    <div id="idcard-qr-box" class="w-[66px] h-[66px] flex items-center justify-center"></div>
+                  </div>
+                  <div class="text-right">
+                    <div class="inline-block text-center">
+                      <div class="text-xs font-bold italic text-brandNavy border-b border-slate-400 px-3 pb-0.5">
+                        অনুমোদিত স্বাক্ষর
+                      </div>
+                      <p class="text-[10px] font-bold text-slate-700 mt-0.5">সভাপতি / সাধারণ সম্পাদক</p>
+                      <p class="text-[9px] text-slate-500">প্রতিশ্রুতি সেবা উন্নয়নমূলক সংস্থা</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card Footer -->
+              <div class="bg-brandNavy text-white text-[10px] py-2 px-3 text-center font-medium">
+                কার্ডটি প্রাপ্ত হলে সংস্থার কার্যালয়ে ফেরত দেওয়ার অনুরোধ করা হলো
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. EVENT QR ENTRY PASS (ইভেন্ট প্রবেশপত্র) -->
+          <div class="lg:col-span-7 w-full flex flex-col items-center">
+            <span class="text-xs font-bold text-slate-500 mb-2.5 no-print">ইভেন্ট QR প্রবেশপত্র (Event Entry Pass)</span>
+
+            <div
+              id="event-entry-pass"
+              class="w-full max-w-[560px] bg-white rounded-2xl overflow-hidden shadow-lg border border-slate-300"
+            >
+              <!-- Pass Header -->
+              <div class="bg-gradient-to-r from-brandNavy to-brandNavyDark text-white p-5 border-b-4 border-brandRed flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                  <div
+                    id="pass-logo-slot"
+                    class="w-14 h-14 rounded-full bg-white border-2 border-slate-900 p-0.5 flex items-center justify-center overflow-hidden shrink-0"
+                  ></div>
+                  <div>
+                    <h3 class="pass-org-title text-base sm:text-lg font-bold leading-tight">
+                      প্রতিশ্রুতি সেবা উন্নয়নমূলক সংস্থা
+                    </h3>
+                    <p class="text-xs text-red-300 font-semibold">স্থাপিত: ২০১৭ খ্রিঃ</p>
+                    <span class="inline-block mt-1 px-2.5 py-0.5 rounded bg-brandRed text-white text-[11px] font-bold">
+                      ইভেন্ট প্রবেশপত্র (QR ENTRY PASS)
+                    </span>
+                  </div>
+                </div>
+
+                <div class="text-right hidden sm:block">
+                  <span class="text-[10px] uppercase tracking-wider text-slate-300 block">পাস আইডি</span>
+                  <span id="pass-id-top" class="font-mono font-bold text-sm text-amber-300">-</span>
+                </div>
+              </div>
+
+              <!-- Event Info Strip -->
+              <div class="bg-slate-50 px-5 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <span class="text-slate-500">ইভেন্ট:</span>
+                  <strong id="pass-event-title" class="text-brandNavy ml-1">-</strong>
+                </div>
+                <div class="text-slate-600 font-semibold">
+                  <span id="pass-event-schedule">-</span>
+                </div>
+              </div>
+
+              <!-- Pass Body -->
+              <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+                <div class="sm:col-span-8 space-y-3">
+                  <div class="flex items-center gap-3.5">
+                    <img
+                      id="pass-photo"
+                      src=""
+                      alt="অংশগ্রহণকারীর ছবি"
+                      class="w-16 h-16 rounded-xl object-cover border-2 border-brandNavy/20 shrink-0"
+                    />
+                    <div class="min-w-0">
+                      <span class="text-[11px] text-slate-500 block">অংশগ্রহণকারীর নাম</span>
+                      <h4 id="pass-name" class="text-lg font-bold text-slate-900 truncate">-</h4>
+                      <span
+                        id="pass-role"
+                        class="inline-block mt-0.5 px-2.5 py-0.5 rounded-md bg-red-50 text-brandRed border border-red-200 text-xs font-bold"
+                      >
+                        সদস্য
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-slate-100 text-xs">
+                    <div>
+                      <span class="text-slate-400 block">রেজিস্ট্রেশন আইডি</span>
+                      <span id="pass-id" class="font-mono font-bold text-brandNavy text-sm">-</span>
+                    </div>
+                    <div>
+                      <span class="text-slate-400 block">মোবাইল নম্বর</span>
+                      <span id="pass-phone" class="font-mono font-semibold text-slate-800">-</span>
+                    </div>
+                    <div>
+                      <span class="text-slate-400 block">রক্তের গ্রুপ</span>
+                      <span id="pass-blood" class="font-bold text-brandRed">-</span>
+                    </div>
+                    <div>
+                      <span class="text-slate-400 block">স্থান / ভেন্যু</span>
+                      <span id="pass-venue" class="font-semibold text-slate-700 truncate block">-</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- QR Code Box -->
+                <div class="sm:col-span-4 flex flex-col items-center justify-center sm:border-l sm:border-dashed sm:border-slate-300 sm:pl-4 pt-4 sm:pt-0 border-t sm:border-t-0 border-dashed border-slate-300">
+                  <div class="p-2 bg-white rounded-xl border-2 border-brandNavy/20 shadow-2xs">
+                    <div id="pass-qr-box" class="w-[112px] h-[112px] flex items-center justify-center"></div>
+                  </div>
+                  <span class="text-[11px] font-bold text-brandNavy mt-2">প্রবেশপথে স্ক্যান করুন</span>
+                  <span class="text-[10px] text-slate-400">ভেরিফাইড QR কোড</span>
+                </div>
+              </div>
+
+              <!-- Pass Footer -->
+              <div class="bg-slate-100 px-5 py-2.5 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-600">
+                <span>* প্রবেশের সময় এই পাসটি সাথে রাখুন</span>
+                <span id="pass-checkin-badge" class="font-bold text-amber-700">স্ট্যাটাস: অপেক্ষমাণ</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: GATE CHECK-IN & QR / ID VERIFICATION                          -->
+    <!-- ===================================================================== -->
+    <section id="section-verify" class="main-section hidden">
+      <div class="max-w-2xl mx-auto">
+        <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-xs border border-slate-200/90">
+          <div class="text-center mb-6">
+            <div class="w-14 h-14 rounded-2xl bg-brandNavy/10 text-brandNavy flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="scan-line" class="w-7 h-7"></i>
+            </div>
+            <h2 class="text-xl font-bold text-brandNavy">ইভেন্ট গেট যাচাইকরণ ও উপস্থিতি (Check-in)</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+              QR স্ক্যানারের টেক্সট, রেজিস্ট্রেশন আইডি অথবা মোবাইল নম্বর দিয়ে সদস্য যাচাই করুন
+            </p>
+          </div>
+
+          <form id="gate-verify-form" class="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              id="gate-verify-input"
+              required
+              placeholder="যেমন: PSU-2026-1001 বা QR টেক্সট"
+              class="flex-grow px-4 py-3 rounded-xl border border-slate-200 focus:border-brandNavy focus:ring-2 focus:ring-brandNavy/20 outline-none font-mono text-sm"
+            />
+            <button
+              type="submit"
+              class="px-6 py-3 rounded-xl bg-brandNavy hover:bg-brandNavyDark text-white font-bold text-sm transition flex items-center justify-center gap-2 shrink-0"
+            >
+              <i data-lucide="search-check" class="w-4 h-4"></i>
+              <span>যাচাই করুন</span>
+            </button>
+          </form>
+
+          <!-- Quick Sample IDs Helper -->
+          <div class="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <span>দ্রুত পরীক্ষা:</span>
+            <button
+              type="button"
+              onclick="quickFillVerify('PSU-2026-1001')"
+              class="px-2.5 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 font-mono text-brandNavy font-semibold"
+            >
+              PSU-2026-1001
+            </button>
+            <button
+              type="button"
+              onclick="quickFillVerify('PSU-2026-1002')"
+              class="px-2.5 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 font-mono text-brandNavy font-semibold"
+            >
+              PSU-2026-1002
+            </button>
+          </div>
+
+          <!-- Verification Result Area -->
+          <div id="gate-verify-result" class="mt-6 hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: ADMIN PANEL (PROTECTED BY PASSWORD)                            -->
+    <!-- ===================================================================== -->
+    <section id="section-admin" class="main-section hidden space-y-6">
+      <!-- Admin Header & Export/Backup Controls -->
+      <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200/90 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-xl font-bold text-brandNavy">অ্যাডমিন কন্ট্রোল প্যানেল</h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+              সক্রিয়
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">
+            সকল নিবন্ধিত তথ্য, চেক-ইন স্ট্যাটাস, CSV/Excel রিপোর্ট এবং JSON ব্যাকআপ পরিচালনা করুন
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="exportParticipantsCSV()"
+            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5"
+          >
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>CSV / Excel এক্সপোর্ট</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="exportBackupJSON()"
+            class="px-3.5 py-2 rounded-xl bg-brandNavy hover:bg-brandNavyDark text-white text-xs font-bold transition flex items-center gap-1.5"
+          >
+            <i data-lucide="download-cloud" class="w-4 h-4"></i>
+            <span>JSON ব্যাকআপ</span>
+          </button>
+
+          <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition flex items-center gap-1.5">
+            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+            <span>JSON রিস্টোর</span>
+            <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+          </label>
+
+          <button
+            type="button"
+            onclick="logoutAdminSession()"
+            class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-brandRed text-xs font-bold transition flex items-center gap-1.5"
+          >
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>লগআউট</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Analytics Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+          <div class="flex items-center justify-between text-slate-500 mb-1.5">
+            <span class="text-xs font-bold">মোট নিবন্ধিত</span>
+            <i data-lucide="users" class="w-4 h-4 text-brandNavy"></i>
+          </div>
+          <div id="admin-stat-total" class="text-2xl sm:text-3xl font-bold text-brandNavy">0</div>
+          <span class="text-[11px] text-slate-400">সর্বমোট সদস্য ও অতিথি</span>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+          <div class="flex items-center justify-between text-slate-500 mb-1.5">
+            <span class="text-xs font-bold">উপস্থিত (Checked-in)</span>
+            <i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div id="admin-stat-checkedin" class="text-2xl sm:text-3xl font-bold text-emerald-600">0</div>
+          <span class="text-[11px] text-slate-400">গেট যাচাই সম্পন্ন</span>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+          <div class="flex items-center justify-between text-slate-500 mb-1.5">
+            <span class="text-xs font-bold">স্বেচ্ছাসেবক ও নির্বাহী</span>
+            <i data-lucide="award" class="w-4 h-4 text-brandRed"></i>
+          </div>
+          <div id="admin-stat-leaders" class="text-2xl sm:text-3xl font-bold text-brandRed">0</div>
+          <span class="text-[11px] text-slate-400">স্বেচ্ছাসেবক, কার্যনির্বাহী ও উপদেষ্টা</span>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+          <div class="flex items-center justify-between text-slate-500 mb-1.5">
+            <span class="text-xs font-bold">অপেক্ষমাণ (Pending)</span>
+            <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
+          </div>
+          <div id="admin-stat-pending" class="text-2xl sm:text-3xl font-bold text-amber-600">0</div>
+          <span class="text-[11px] text-slate-400">এখনো চেক-ইন করেননি</span>
+        </div>
+      </div>
+
+      <!-- Admin Inner Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-2.5">
+        <div class="flex gap-2">
+          <button
+            type="button"
+            id="admin-tab-btn-records"
+            onclick="switchAdminInnerTab('records')"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-brandNavy text-white transition"
+          >
+            নিবন্ধিত তালিকা
+          </button>
+          <button
+            type="button"
+            id="admin-tab-btn-settings"
+            onclick="switchAdminInnerTab('settings')"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-200/70 transition"
+          >
+            ইভেন্ট, লোগো ও পাসওয়ার্ড সেটিংস
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onclick="clearAllRegistrationsConfirm()"
+          class="px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-brandRed text-xs font-bold transition inline-flex items-center gap-1"
+        >
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>সব রেকর্ড মুছুন</span>
+        </button>
+      </div>
+
+      <!-- Inner Tab 1: Participants Table -->
+      <div id="admin-inner-records" class="bg-white rounded-2xl shadow-xs border border-slate-200/90 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="relative flex-grow max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+            <input
+              type="text"
+              id="admin-search-input"
+              oninput="renderAdminTable()"
+              placeholder="নাম, আইডি, ফোন, রক্তের গ্রুপ বা ঠিকানা খুঁজুন..."
+              class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:border-brandNavy outline-none text-sm"
+            />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select
+              id="admin-role-filter"
+              onchange="renderAdminTable()"
+              class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white outline-none"
+            >
+              <option value="ALL">সকল পদবী</option>
+              <option value="সদস্য">সদস্য</option>
+              <option value="স্বেচ্ছাসেবক">স্বেচ্ছাসেবক</option>
+              <option value="কার্যনির্বাহী সদস্য">কার্যনির্বাহী সদস্য</option>
+              <option value="উপদেষ্টা">উপদেষ্টা</option>
+              <option value="অতিথি">অতিথি</option>
+            </select>
+
+            <select
+              id="admin-status-filter"
+              onchange="renderAdminTable()"
+              class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm bg-white outline-none"
+            >
+              <option value="ALL">সকল স্ট্যাটাস</option>
+              <option value="CHECKED_IN">উপস্থিত (Checked-in)</option>
+              <option value="PENDING">অপেক্ষমাণ (Pending)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200">
+                <th class="py-3.5 px-4 font-bold">আইডি</th>
+                <th class="py-3.5 px-4 font-bold">অংশগ্রহণকারী</th>
+                <th class="py-3.5 px-4 font-bold">যোগাযোগ ও রক্ত</th>
+                <th class="py-3.5 px-4 font-bold">পদবী</th>
+                <th class="py-3.5 px-4 font-bold">উপস্থিতি</th>
+                <th class="py-3.5 px-4 font-bold text-right">অ্যাকশন</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Inner Tab 2: Event, Logo & Password Settings -->
+      <div id="admin-inner-settings" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-2xl p-6 shadow-xs border border-slate-200/90">
+          <h3 class="text-base font-bold text-brandNavy mb-4 flex items-center gap-2">
+            <i data-lucide="settings" class="w-4 h-4 text-brandRed"></i>
+            <span>সংস্থা, ইভেন্ট ও অ্যাডমিন পাসওয়ার্ড সেটিংস</span>
+          </h3>
+
+          <form id="admin-settings-form" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">সংস্থার নাম</label>
+                <input
+                  type="text"
+                  id="set-org-name"
+                  required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">স্লোগান / ট্যাগলাইন</label>
+                <input
+                  type="text"
+                  id="set-org-tagline"
+                  required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">চলমান ইভেন্টের নাম</label>
+              <input
+                type="text"
+                id="set-event-name"
+                required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">ইভেন্টের তারিখ ও সময়</label>
+                <input
+                  type="text"
+                  id="set-event-date"
+                  required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">ইভেন্টের ভেন্যু / স্থান</label>
+                <input
+                  type="text"
+                  id="set-event-venue"
+                  required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">নতুন অ্যাডমিন পাসওয়ার্ড</label>
+              <input
+                type="text"
+                id="set-admin-password"
+                required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="px-6 py-2.5 rounded-xl bg-brandNavy hover:bg-brandNavyDark text-white text-sm font-bold transition shadow-2xs"
+            >
+              সেটিংস সংরক্ষণ করুন
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-xs border border-slate-200/90 space-y-4">
+          <h3 class="text-base font-bold text-brandNavy flex items-center gap-2">
+            <i data-lucide="image" class="w-4 h-4 text-brandRed"></i>
+            <span>অফিশিয়াল লোগো কাস্টমাইজেশন</span>
+          </h3>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            ডিফল্ট SVG লোগোর পাশাপাশি আপনি নিজের লোগো ছবি আপলোড করতে পারেন। ছবিটি ব্রাউজারের localStorage-এ সংরক্ষিত থাকবে।
+          </p>
+
+          <div class="flex items-center gap-4 pt-1">
+            <div
+              id="settings-logo-preview"
+              class="w-20 h-20 rounded-full border-2 border-slate-900 bg-white p-1 flex items-center justify-center overflow-hidden shrink-0"
+            ></div>
+            <div class="space-y-2">
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brandRed hover:bg-brandRedDark text-white text-xs font-bold transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>লোগো আপলোড করুন</span>
+                <input type="file" accept="image/*" class="hidden" onchange="onCustomLogoSelected(event)" />
+              </label>
+              <button
+                type="button"
+                onclick="restoreDefaultLogo()"
+                class="block text-xs text-slate-600 hover:text-brandRed underline font-medium"
+              >
+                ডিফল্ট লোগোতে ফিরুন
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: GITHUB PAGES PUBLISHING GUIDE (BANGLA)                         -->
+    <!-- ===================================================================== -->
+    <section id="section-github" class="main-section hidden space-y-6">
+      <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-xs border border-slate-200/90 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-brandNavy text-white flex items-center justify-center shrink-0">
+              <i data-lucide="github" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-brandNavy">
+                GitHub Pages (`username.github.io/repo-name`)-এ পাবলিশ করার গাইড
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                মাত্র কয়েকটি সহজ ধাপে এই সিঙ্গেল-ফাইল ওয়েব অ্যাপ্লিকেশনটি বিনামূল্যে লাইভ করুন
+              </p>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-blue-50 text-brandNavy border border-blue-200 text-xs font-bold self-start sm:self-auto">
+            Single File: index.html
+          </span>
+        </div>
+
+        <!-- Step-by-Step Guide Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="inline-flex items-center gap-2 text-xs font-bold text-brandRed uppercase">
+              <span>ধাপ ১</span>
+            </div>
+            <h3 class="text-base font-bold text-brandNavy">GitHub অ্যাকাউন্ট ও নতুন Repository তৈরি</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <strong>github.com</strong>-এ লগইন করে উপরের ডানদিকে <strong>+</strong> আইকন থেকে <strong>New repository</strong>-তে ক্লিক করুন। Repository-এর নাম দিন (যেমন: <code class="px-1.5 py-0.5 rounded bg-white border font-mono text-xs">protishruti-event</code>), <strong>Public</strong> সিলেক্ট করুন এবং <strong>Create repository</strong> চাপুন।
+            </p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="inline-flex items-center gap-2 text-xs font-bold text-brandRed uppercase">
+              <span>ধাপ ২</span>
+            </div>
+            <h3 class="text-base font-bold text-brandNavy">ফাইলটি <code class="font-mono">index.html</code> নামে আপলোড</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              এই কোডটি সংরক্ষণ করে ফাইলের নাম অবশ্যই <code class="px-1.5 py-0.5 rounded bg-white border font-mono text-xs">index.html</code> রাখুন। এরপর আপনার Repository পেজে <strong>uploading an existing file</strong> ক্লিক করে <code class="font-mono">index.html</code> আপলোড করুন এবং <strong>Commit changes</strong> চাপুন।
+            </p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="inline-flex items-center gap-2 text-xs font-bold text-brandRed uppercase">
+              <span>ধাপ ৩</span>
+            </div>
+            <h3 class="text-base font-bold text-brandNavy">GitHub Pages সক্রিয় (Activate) করুন</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Repository-এর <strong>Settings</strong> ট্যাবে যান, বাম মেনু থেকে <strong>Pages</strong> সিলেক্ট করুন। <strong>Branch</strong> সেকশনে <strong>main</strong> এবং ফোল্ডার <strong>/ (root)</strong> নির্বাচন করে <strong>Save</strong> করুন। ১–২ মিনিটের মধ্যে আপনার সাইট লাইভ লিংক দেখাবে।
+            </p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="inline-flex items-center gap-2 text-xs font-bold text-brandRed uppercase">
+              <span>ধাপ ৪</span>
+            </div>
+            <h3 class="text-base font-bold text-brandNavy">লাইভ URL ও ডেটা ব্যাকআপ ব্যবস্থাপনা</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              আপনার সাইটের ঠিকানা হবে: <code class="px-1.5 py-0.5 rounded bg-white border font-mono text-xs">https://username.github.io/repo-name/</code>। যেহেতু এটি স্ট্যাটিক সাইট, তাই তথ্য ব্রাউজারে (<code class="font-mono">localStorage</code>) থাকে। নিয়মিত অ্যাডমিন প্যানেল থেকে <strong>CSV/Excel</strong> বা <strong>JSON ব্যাকআপ</strong> ডাউনলোড করে রাখুন।
+            </p>
+          </div>
+        </div>
+
+        <!-- Optional Git Command Box -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-brandNavyDark text-slate-100 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-red-300">টার্মিনাল / Git CLI ব্যবহার করলে:</span>
+            <button
+              type="button"
+              onclick="copyGitCommands()"
+              class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold transition inline-flex items-center gap-1"
+            >
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>কমান্ড কপি করুন</span>
+            </button>
+          </div>
+          <pre id="git-commands-text" class="text-xs font-mono overflow-x-auto leading-relaxed text-emerald-300">git init
+git add index.html
+git commit -m "Publish প্রতিশ্রুতি সেবা উন্নয়নমূলক সংস্থা portal"
+git branch -M main
+git remote add origin https://github.com/username/repo-name.git
+git push -u origin main</pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-5 px-4 mt-10 no-print">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>
+        <strong class="text-brandNavy">প্রতিশ্রুতি সেবা উন্নয়নমূলক সংস্থা</strong> • স্থাপিত: ২০১৭ খ্রিঃ
+      </div>
+      <div>
+        GitHub Pages Ready • ইভেন্ট রেজিস্ট্রেশন, QR প্রবেশপত্র ও আইডি কার্ড সিস্টেম
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT                                              -->
+  <!-- ===================================================================== -->
+  <script>
+    // Brand SVG Logo Fallback (Navy #1B2963 & Crimson Red #C8232C)
+    const BRAND_SVG_LOGO = `
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+        <circle cx="100" cy="100" r="96" fill="#FFFFFF" stroke="#111827" stroke-width="4" />
+        <g fill="#1B2963">
+          <path d="M98 142 C65 135, 45 105, 48 62 C53 75, 58 88, 56 102 C63 115, 76 128, 102 138 Z" />
+          <ellipse cx="47" cy="72" rx="4" ry="11" transform="rotate(-25 47 72)" />
+          <ellipse cx="45" cy="90" rx="4" ry="11" transform="rotate(-10 45 90)" />
+          <ellipse cx="49" cy="108" rx="4" ry="11" transform="rotate(15 49 108)" />
+          <ellipse cx="59" cy="123" rx="4" ry="11" transform="rotate(38 59 123)" />
+          <ellipse cx="75" cy="133" rx="4" ry="11" transform="rotate(60 75 133)" />
+          <path d="M102 142 C135 135, 155 105, 152 62 C147 75, 142 88, 144 102 C137 115, 124 128, 98 138 Z" />
+          <ellipse cx="153" cy="72" rx="4" ry="11" transform="rotate(25 153 72)" />
+          <ellipse cx="155" cy="90" rx="4" ry="11" transform="rotate(10 155 90)" />
+          <ellipse cx="151" cy="108" rx="4" ry="11" transform="rotate(-15 151 108)" />
+          <ellipse cx="141" cy="123" rx="4" ry="11" transform="rotate(-38 141 123)" />
+          <ellipse cx="125" cy="133" rx="4" ry="11" transform="rotate(-60 125 133)" />
+        </g>
+        <g fill="none" stroke="#C8232C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M84 95 L84 62 C84 56, 92 55, 95 60 L95 45 C95 40, 103 40, 104 45 L104 42 C104 37, 112 37, 113 42 L113 46 C113 41, 121 42, 121 48 L121 68 C121 78, 114 84, 112 95" />
+          <path d="M84 68 C92 68, 102 68, 108 63" />
+          <path d="M72 82 C66 92, 66 105, 76 112" />
+          <path d="M128 82 C134 92, 134 105, 124 112" />
+          <path d="M80 120 C90 126, 110 126, 120 120" />
+        </g>
+        <text x="100" y="164" text-anchor="middle" fill="#C8232C" font-family="'Hind Siliguri', sans-serif" font-weight="700" font-size="25">প্রতিশ্রুতি</text>
+        <text x="100" y="182" text-anchor="middle" fill="#1B2963" font-family="'Hind Siliguri', sans-serif" font-weight="700" font-size="11.5">স্থাপিত: ২০১৭ খ্রিঃ</text>
+      </svg>
+    `;
+
+    // Fallback Avatar Data URL
+    const FALLBACK_AVATAR =
+      'data:image/svg+xml;utf8,' +
+      encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+          <rect width="120" height="120" fill="#e2e8f0"/>
+          <circle cx="60" cy="45" r="22" fill="#94a3b8"/>
+          <path d="M20 112 C20 82, 100 82, 100 112" fill="#94a3b8"/>
+        </svg>
+      `);
+
+    // Storage Keys
+    const KEYS = {
+      REGISTRATIONS: 'protishruti_portal_registrations_v2',
+      SETTINGS: 'protishruti_portal_settings_v2',
+      SEEDED: 'protishruti_portal_seeded_v2',
+      ADMIN_AUTH: 'protishruti_portal_admin_auth',
+    };
+
+    const DEFAULT_SETTINGS = {
+      orgName: 'প্রতিশ্রুতি সেবা উন্নয়নমূলক সংস্থা',
+      orgTagline: 'মানবতার সেবায় ও সামাজিক উন্নয়নে অঙ্গীকারবদ্ধ',
+      eventName: 'বার্ষিক সাধারণ সভা ও সামাজিক উন্নয়ন সম্মেলন ২০২৬',
+      eventDate: '২০ ডিসেম্বর ২০২৬, সকাল ১০:০০ টা',
+      eventVenue: 'কেন্দ্রীয় মিলনায়তন, প্রতিশ্রুতি ভবন',
+      adminPassword: 'admin2017',
+      customLogo: null,
+    };
+
+    let settings = { ...DEFAULT_SETTINGS };
+    let participants = [];
+    let selectedRegPhotoData = null;
+    let activeCardPerson = null;
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const savedSettings = localStorage.getItem(KEYS.SETTINGS);
+        if (savedSettings) {
+          settings = { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) };
+        }
+
+        const alreadySeeded = localStorage.getItem(KEYS.SEEDED);
+        const savedList = localStorage.getItem(KEYS.REGISTRATIONS);
+
+        if (savedList) {
+          participants = JSON.parse(savedList);
+        } else if (!alreadySeeded) {
+          participants = getInitialSampleRecords();
+          localStorage.setItem(KEYS.REGISTRATIONS, JSON.stringify(participants));
+          localStorage.setItem(KEYS.SEEDED, 'true');
+        }
+      } catch (err) {
+        console.error('Initialization error:', err);
+        participants = getInitialSampleRecords();
+      }
+
+      syncSettingsToDOM();
+      if (participants.length > 0) {
+        renderPassAndIdCard(participants[0]);
+      }
+      updateAdminSummary();
+      renderAdminTable();
+      lucide.createIcons();
+    });
+
+    function getInitialSampleRecords() {
+      return [
+        {
+          id: 'PSU-2026-1001',
+          name: 'মোঃ আরিফুল ইসলাম',
+          role: 'কার্যনির্বাহী সদস্য',
+          phone: '01711223344',
+          email: 'arif.protishruti@example.org',
+          blood: 'O+',
+          eventName: settings.eventName,
+          address: 'ঈশ্বরদী, পাবনা, রাজশাহী বিভাগ',
+          photo: FALLBACK_AVATAR,
+          checkedIn: true,
+          isSample: true,
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: 'PSU-2026-1002',
+          name: 'নুসরাত জাহান তৃষা',
+          role: 'স্বেচ্ছাসেবক',
+          phone: '01819445566',
+          email: 'nusrat.volunteer@example.org',
+          blood: 'B+',
+          eventName: settings.eventName,
+          address: 'সদর, কুষ্টিয়া, খুলনা বিভাগ',
+          photo: FALLBACK_AVATAR,
+          checkedIn: false,
+          isSample: true,
+          createdAt: new Date().toISOString(),
+        },
+        {
+          id: 'PSU-2026-1003',
+          name: 'অধ্যাপক ড. কামরুল হাসান',
+          role: 'উপদেষ্টা',
+          phone: '01911778899',
+          email: '',
+          blood: 'A+',
+          eventName: settings.eventName,
+          address: 'মিরপুর, ঢাকা',
+          photo: FALLBACK_AVATAR,
+          checkedIn: false,
+          isSample: true,
+          createdAt: new Date().toISOString(),
+        },
+      ];
+    }
+
+    function persistParticipants() {
+      localStorage.setItem(KEYS.REGISTRATIONS, JSON.stringify(participants));
+      updateAdminSummary();
+      renderAdminTable();
+    }
+
+    function persistSettings() {
+      localStorage.setItem(KEYS.SETTINGS, JSON.stringify(settings));
+      syncSettingsToDOM();
+    }
+
+    function renderLogoMarkup() {
+      if (settings.customLogo) {
+        return `<img src="${settings.customLogo}" alt="সংস্থার লোগো" class="w-full h-full object-contain rounded-full" />`;
+      }
+      return BRAND_SVG_LOGO;
+    }
+
+    function syncSettingsToDOM() {
+      const logoHtml = renderLogoMarkup();
+      [
+        'header-logo-container',
+        'sidebar-logo-container',
+        'idcard-logo-slot',
+        'pass-logo-slot',
+        'settings-logo-preview',
+      ].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = logoHtml;
+      });
+
+      document.getElementById('ui-org-name').textContent = settings.orgName;
+      document.getElementById('ui-org-tagline').textContent = settings.orgTagline;
+      document.getElementById('ui-banner-event-name').textContent = settings.eventName;
+      document.getElementById('ui-banner-event-date').textContent = settings.eventDate;
+      document.getElementById('ui-banner-event-venue').textContent = settings.eventVenue;
+
+      document.querySelectorAll('.idcard-org-title, .pass-org-title').forEach((el) => {
+        el.textContent = settings.orgName;
+      });
+
+      const regEventInput = document.getElementById('reg-event-name');
+      if (regEventInput && !regEventInput.dataset.userEdited) {
+        regEventInput.value = settings.eventName;
+      }
+
+      // Sync Admin Settings Form Inputs
+      document.getElementById('set-org-name').value = settings.orgName;
+      document.getElementById('set-org-tagline').value = settings.orgTagline;
+      document.getElementById('set-event-name').value = settings.eventName;
+      document.getElementById('set-event-date').value = settings.eventDate;
+      document.getElementById('set-event-venue').value = settings.eventVenue;
+      document.getElementById('set-admin-password').value = settings.adminPassword;
+
+      if (activeCardPerson) {
+        renderPassAndIdCard(activeCardPerson);
+      }
+    }
+
+    document.getElementById('reg-event-name').addEventListener('input', function () {
+      this.dataset.userEdited = 'true';
+    });
+
+    // Top Tab Switching
+    function switchMainTab(tabKey) {
+      document.querySelectorAll('.main-section').forEach((sec) => sec.classList.add('hidden'));
+      const target = document.getElementById(`section-${tabKey}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.main-nav-btn').forEach((btn) => {
+        btn.classList.remove('bg-brandNavy', 'text-white', 'shadow-xs');
+        btn.classList.add('text-slate-700', 'hover:bg-slate-100');
+      });
+
+      const activeBtn = document.getElementById(`nav-btn-${tabKey}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-700', 'hover:bg-slate-100');
+        activeBtn.classList.add('bg-brandNavy', 'text-white', 'shadow-xs');
+      }
+
+      if (tabKey === 'admin') {
+        updateAdminSummary();
+        renderAdminTable();
+      }
+      lucide.createIcons();
+    }
+
+    // Photo Compression Helper
+    function readAndCompressImage(file, maxSize, onReady) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let w = img.width;
+          let h = img.height;
+          if (w > maxSize || h > maxSize) {
+            if (w >= h) {
+              h = Math.round((h * maxSize) / w);
+              w = maxSize;
+            } else {
+              w = Math.round((w * maxSize) / h);
+              h = maxSize;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          onReady(canvas.toDataURL('image/jpeg', 0.85));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function onRegPhotoSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      readAndCompressImage(file, 320, (dataUrl) => {
+        selectedRegPhotoData = dataUrl;
+        const preview = document.getElementById('reg-photo-preview');
+        preview.src = dataUrl;
+        preview.classList.remove('hidden');
+        document.getElementById('reg-photo-placeholder').classList.add('hidden');
+        document.getElementById('reg-photo-clear-btn').classList.remove('hidden');
+      });
+    }
+
+    function clearRegPhoto() {
+      selectedRegPhotoData = null;
+      document.getElementById('reg-photo-input').value = '';
+      const preview = document.getElementById('reg-photo-preview');
+      preview.src = '';
+      preview.classList.add('hidden');
+      document.getElementById('reg-photo-placeholder').classList.remove('hidden');
+      document.getElementById('reg-photo-clear-btn').classList.add('hidden');
+    }
+
+    // Generate Next Sequential ID (PSU-2026-1001...)
+    function generateNextRegistrationId() {
+      let maxNum = 1000;
+      participants.forEach((p) => {
+        const parts = String(p.id).split('-');
+        const num = parseInt(parts[parts.length - 1], 10);
+        if (!Number.isNaN(num) && num > maxNum) {
+          maxNum = num;
+        }
+      });
+      return `PSU-2026-${maxNum + 1}`;
+    }
+
+    // Registration Form Submit
+    document.getElementById('registration-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const name = document.getElementById('reg-fullname').value.trim();
+      const role = document.getElementById('reg-role').value;
+      const phone = document.getElementById('reg-phone').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const blood = document.getElementById('reg-blood').value;
+      const eventName = document.getElementById('reg-event-name').value.trim() || settings.eventName;
+      const address = document.getElementById('reg-address').value.trim();
+
+      if (!name || !phone || !blood || !address) {
+        showToast('অনুগ্রহ করে সকল আবশ্যক (*) তথ্য পূরণ করুন।', 'error');
+        return;
+      }
+
+      const newRecord = {
+        id: generateNextRegistrationId(),
+        name,
+        role,
+        phone,
+        email,
+        blood,
+        eventName,
+        address,
+        photo: selectedRegPhotoData || FALLBACK_AVATAR,
+        checkedIn: false,
+        isSample: false,
+        createdAt: new Date().toISOString(),
+      };
+
+      participants.unshift(newRecord);
+      persistParticipants();
+      renderPassAndIdCard(newRecord);
+
+      this.reset();
+      delete document.getElementById('reg-event-name').dataset.userEdited;
+      document.getElementById('reg-event-name').value = settings.eventName;
+      clearRegPhoto();
+
+      showToast(`রেজিস্ট্রেশন সম্পন্ন হয়েছে! আইডি: ${newRecord.id}`, 'success');
+      document.getElementById('card-showcase-section').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // Quick Lookup Form
+    document.getElementById('quick-lookup-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const q = document.getElementById('quick-lookup-input').value.trim().toLowerCase();
+      if (!q) return;
+
+      const found = participants.find(
+        (p) => p.id.toLowerCase() === q || p.phone.toLowerCase() === q || p.name.toLowerCase().includes(q)
+      );
+
+      if (!found) {
+        showToast('এই আইডি বা নম্বরে কোনো রেকর্ড পাওয়া যায়নি।', 'error');
+        return;
+      }
+
+      renderPassAndIdCard(found);
+      showToast(`${found.name}-এর কার্ড লোড করা হয়েছে।`, 'success');
+      document.getElementById('card-showcase-section').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // Reliable QR Code Renderer (QRCode.js with clean Canvas fallback)
+    function drawQRCode(containerEl, text, size) {
+      containerEl.innerHTML = '';
+      try {
+        if (typeof QRCode === 'function') {
+          new QRCode(containerEl, {
+            text: text,
+            width: size,
+            height: size,
+            colorDark: '#1B2963',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M,
+          });
+          return;
+        }
+      } catch (err) {
+        console.warn('QRCode library fallback triggered:', err);
+      }
+
+      // Deterministic Fallback Pattern Canvas if CDN fails
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = '#1B2963';
+
+      const cells = 21;
+      const cellSize = Math.floor(size / cells);
+      let hash = 0;
+      for (let i = 0; i < text.length; i++) {
+        hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+      }
+
+      // Finder squares
+      const drawFinder = (gx, gy) => {
+        ctx.fillRect(gx * cellSize, gy * cellSize, 7 * cellSize, 7 * cellSize);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect((gx + 1) * cellSize, (gy + 1) * cellSize, 5 * cellSize, 5 * cellSize);
+        ctx.fillStyle = '#1B2963';
+        ctx.fillRect((gx + 2) * cellSize, (gy + 2) * cellSize, 3 * cellSize, 3 * cellSize);
+      };
+      drawFinder(0, 0);
+      drawFinder(cells - 7, 0);
+      drawFinder(0, cells - 7);
+
+      for (let r = 0; r < cells; r++) {
+        for (let c = 0; c < cells; c++) {
+          const inFinder =
+            (r < 8 && c < 8) || (r < 8 && c >= cells - 8) || (r >= cells - 8 && c < 8);
+          if (!inFinder) {
+            const bit = ((hash + r * 17 + c * 31) % 3) === 0;
+            if (bit) ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+          }
+        }
+      }
+      containerEl.appendChild(canvas);
+    }
+
+    // Render Official ID Card & Event QR Entry Pass
+    function renderPassAndIdCard(person) {
+      activeCardPerson = person;
+      const photoSrc = person.photo || FALLBACK_AVATAR;
+
+      document.getElementById('showcase-reg-id').textContent = `আইডি: ${person.id}`;
+      const sampleBadge = document.getElementById('showcase-sample-badge');
+      if (person.isSample) {
+        sampleBadge.classList.remove('hidden');
+      } else {
+        sampleBadge.classList.add('hidden');
+      }
+
+      // Official ID Card Fields
+      document.getElementById('idcard-photo').src = photoSrc;
+      document.getElementById('idcard-name').textContent = person.name;
+      document.getElementById('idcard-role').textContent = person.role;
+      document.getElementById('idcard-id').textContent = person.id;
+      document.getElementById('idcard-phone').textContent = person.phone;
+      document.getElementById('idcard-blood').textContent = person.blood;
+      document.getElementById('idcard-address').textContent = person.address;
+
+      // Event QR Entry Pass Fields
+      document.getElementById('pass-id-top').textContent = person.id;
+      document.getElementById('pass-event-title').textContent = person.eventName || settings.eventName;
+      document.getElementById('pass-event-schedule').textContent = settings.eventDate;
+      document.getElementById('pass-photo').src = photoSrc;
+      document.getElementById('pass-name').textContent = person.name;
+      document.getElementById('pass-role').textContent = person.role;
+      document.getElementById('pass-id').textContent = person.id;
+      document.getElementById('pass-phone').textContent = person.phone;
+      document.getElementById('pass-blood').textContent = person.blood;
+      document.getElementById('pass-venue').textContent = settings.eventVenue;
+
+      const passStatusEl = document.getElementById('pass-checkin-badge');
+      if (person.checkedIn) {
+        passStatusEl.textContent = 'স্ট্যাটাস: উপস্থিত নিশ্চিত';
+        passStatusEl.className = 'font-bold text-emerald-700';
+      } else {
+        passStatusEl.textContent = 'স্ট্যাটাস: অপেক্ষমাণ';
+        passStatusEl.className = 'font-bold text-amber-700';
+      }
+
+      const qrPayload = `PROTISHRUTI|ID:${person.id}|NAME:${person.name}|ROLE:${person.role}|PHONE:${person.phone}`;
+      drawQRCode(document.getElementById('idcard-qr-box'), qrPayload, 64);
+      drawQRCode(document.getElementById('pass-qr-box'), qrPayload, 108);
+    }
+
+    // PNG Download with html2canvas + Fallback
+    function downloadCardAsPNG(elementId, filePrefix) {
+      const target = document.getElementById(elementId);
+      if (!target || !activeCardPerson) return;
+
+      if (typeof html2canvas === 'function') {
+        showToast('PNG ছবি তৈরি হচ্ছে...', 'info');
+        html2canvas(target, {
+          scale: 3,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+        })
+          .then((canvas) => {
+            const link = document.createElement('a');
+            link.download = `${filePrefix}_${activeCardPerson.id}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('PNG ডাউনলোড সম্পন্ন হয়েছে!', 'success');
+          })
+          .catch((err) => {
+            console.error('html2canvas error:', err);
+            showToast('PNG তৈরি করা যায়নি, প্রিন্ট অপশন ব্যবহার করুন।', 'error');
+          });
+      } else {
+        showToast('প্রিন্ট ডায়ালগ খোলা হচ্ছে (Save as PDF/Image ব্যবহার করুন)।', 'info');
+        window.print();
+      }
+    }
+
+    // Gate Verification Logic
+    function quickFillVerify(val) {
+      document.getElementById('gate-verify-input').value = val;
+      document.getElementById('gate-verify-form').dispatchEvent(new Event('submit'));
+    }
+
+    document.getElementById('gate-verify-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const raw = document.getElementById('gate-verify-input').value.trim();
+      let lookupKey = raw;
+
+      const idMatch = raw.match(/ID:([A-Za-z0-9-]+)/i);
+      if (idMatch) {
+        lookupKey = idMatch[1].trim();
+      }
+
+      const person = participants.find(
+        (p) =>
+          p.id.toLowerCase() === lookupKey.toLowerCase() ||
+          p.phone.toLowerCase() === lookupKey.toLowerCase()
+      );
+
+      const resultBox = document.getElementById('gate-verify-result');
+      resultBox.classList.remove('hidden');
+
+      if (!person) {
+        resultBox.innerHTML = `
+          <div class="p-5 rounded-2xl bg-red-50 border border-red-200 text-center">
+            <div class="w-11 h-11 rounded-full bg-red-100 text-brandRed flex items-center justify-center mx-auto mb-2">
+              <i data-lucide="x-circle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-bold text-brandRed">রেকর্ড পাওয়া যায়নি!</h3>
+            <p class="text-xs text-slate-600 mt-1">
+              <span class="font-mono font-bold">${escapeHTML(lookupKey)}</span> আইডি বা নম্বরে কোনো নিবন্ধন নেই।
+            </p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      resultBox.innerHTML = `
+        <div class="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+          <div class="flex flex-col sm:flex-row items-center gap-4">
+            <img
+              src="${person.photo || FALLBACK_AVATAR}"
+              alt="${escapeHTML(person.name)}"
+              class="w-20 h-20 rounded-2xl object-cover border-2 border-emerald-600 shrink-0"
+            />
+            <div class="flex-grow text-center sm:text-left">
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-bold">
+                  নিবন্ধিত সদস্য
+                </span>
+                <span class="font-mono font-bold text-brandNavy text-sm">${escapeHTML(person.id)}</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900 mt-1">${escapeHTML(person.name)}</h3>
+              <p class="text-xs text-slate-600 mt-0.5">
+                পদবী: <strong>${escapeHTML(person.role)}</strong> • রক্তের গ্রুপ: <strong class="text-brandRed">${escapeHTML(person.blood)}</strong> • মোবাইল: <span class="font-mono">${escapeHTML(person.phone)}</span>
+              </p>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(person.address)}</p>
+
+              <div class="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                ${
+                  person.checkedIn
+                    ? `<span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold">
+                         <i data-lucide="check-circle-2" class="w-4 h-4"></i> উপস্থিতি নিশ্চিত করা হয়েছে
+                       </span>`
+                    : `<button
+                         type="button"
+                         onclick="confirmGateCheckIn('${person.id}')"
+                         class="px-4 py-2 rounded-xl bg-brandNavy hover:bg-brandNavyDark text-white text-xs font-bold transition inline-flex items-center gap-1.5 shadow-2xs"
+                       >
+                         <i data-lucide="user-check" class="w-4 h-4"></i> উপস্থিতি নিশ্চিত করুন (Check-in)
+                       </button>`
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    });
+
+    function confirmGateCheckIn(id) {
+      const idx = participants.findIndex((p) => p.id === id);
+      if (idx === -1) return;
+      participants[idx].checkedIn = true;
+      persistParticipants();
+      if (activeCardPerson && activeCardPerson.id === id) {
+        renderPassAndIdCard(participants[idx]);
+      }
+      showToast(`${participants[idx].name}-এর উপস্থিতি নিশ্চিত হয়েছে!`, 'success');
+      document.getElementById('gate-verify-form').dispatchEvent(new Event('submit'));
+    }
+
+    // Admin Authentication & Panel Controls
+    function openAdminPanelFlow() {
+      const authed = sessionStorage.getItem(KEYS.ADMIN_AUTH) === 'true';
+      if (authed) {
+        switchMainTab('admin');
+      } else {
+        const modal = document.getElementById('admin-login-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => document.getElementById('admin-password-input').focus(), 60);
+      }
+    }
+
+    function closeAdminLoginModal() {
+      const modal = document.getElementById('admin-login-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleAdminPasswordVisibility() {
+      const input = document.getElementById('admin-password-input');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    document.getElementById('admin-login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const entered = document.getElementById('admin-password-input').value;
+      if (entered === settings.adminPassword) {
+        sessionStorage.setItem(KEYS.ADMIN_AUTH, 'true');
+        this.reset();
+        closeAdminLoginModal();
+        switchMainTab('admin');
+        showToast('অ্যাডমিন প্যানেলে স্বাগতম!', 'success');
+      } else {
+        showToast('পাসওয়ার্ড সঠিক নয়! ডিফল্ট পাসওয়ার্ড: admin2017', 'error');
+      }
+    });
+
+    function logoutAdminSession() {
+      sessionStorage.removeItem(KEYS.ADMIN_AUTH);
+      switchMainTab('register');
+      showToast('অ্যাডমিন প্যানেল থেকে লগআউট করা হয়েছে।', 'info');
+    }
+
+    function switchAdminInnerTab(subKey) {
+      const recPanel = document.getElementById('admin-inner-records');
+      const setPanel = document.getElementById('admin-inner-settings');
+      const recBtn = document.getElementById('admin-tab-btn-records');
+      const setBtn = document.getElementById('admin-tab-btn-settings');
+
+      if (subKey === 'records') {
+        recPanel.classList.remove('hidden');
+        setPanel.classList.add('hidden');
+        setPanel.classList.remove('grid');
+        recBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-brandNavy text-white transition';
+        setBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-200/70 transition';
+      } else {
+        recPanel.classList.add('hidden');
+        setPanel.classList.remove('hidden');
+        setPanel.classList.add('grid');
+        setBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-brandNavy text-white transition';
+        recBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-200/70 transition';
+      }
+    }
+
+    function updateAdminSummary() {
+      const total = participants.length;
+      const checkedIn = participants.filter((p) => p.checkedIn).length;
+      const leaders = participants.filter((p) =>
+        ['স্বেচ্ছাসেবক', 'কার্যনির্বাহী সদস্য', 'উপদেষ্টা'].includes(p.role)
+      ).length;
+      const pending = total - checkedIn;
+
+      document.getElementById('admin-stat-total').textContent = total;
+      document.getElementById('admin-stat-checkedin').textContent = checkedIn;
+      document.getElementById('admin-stat-leaders').textContent = leaders;
+      document.getElementById('admin-stat-pending').textContent = pending;
+    }
+
+    function renderAdminTable() {
+      const tbody = document.getElementById('admin-table-body');
+      if (!tbody) return;
+
+      const searchTerm = (document.getElementById('admin-search-input')?.value || '').trim().toLowerCase();
+      const roleFilter = document.getElementById('admin-role-filter')?.value || 'ALL';
+      const statusFilter = document.getElementById('admin-status-filter')?.value || 'ALL';
+
+      const filtered = participants.filter((p) => {
+        const matchSearch =
+          !searchTerm ||
+          p.name.toLowerCase().includes(searchTerm) ||
+          p.id.toLowerCase().includes(searchTerm) ||
+          p.phone.toLowerCase().includes(searchTerm) ||
+          p.blood.toLowerCase().includes(searchTerm) ||
+          p.address.toLowerCase().includes(searchTerm);
+
+        const matchRole = roleFilter === 'ALL' || p.role === roleFilter;
+        const matchStatus =
+          statusFilter === 'ALL' ||
+          (statusFilter === 'CHECKED_IN' && p.checkedIn) ||
+          (statusFilter === 'PENDING' && !p.checkedIn);
+
+        return matchSearch && matchRole && matchStatus;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 text-center text-slate-400 text-sm">
+              কোনো নিবন্ধন রেকর্ড পাওয়া যায়নি
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(
+          (p) => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-4 font-mono font-bold text-brandNavy text-xs whitespace-nowrap">
+              ${escapeHTML(p.id)}
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-3">
+                <img
+                  src="${p.photo || FALLBACK_AVATAR}"
+                  alt="${escapeHTML(p.name)}"
+                  class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"
+                />
+                <div>
+                  <div class="font-bold text-slate-900 flex items-center gap-1.5 flex-wrap">
+                    <span>${escapeHTML(p.name)}</span>
+                    ${
+                      p.isSample
+                        ? '<span class="px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold">নমুনা</span>'
+                        : ''
+                    }
+                  </div>
+                  <div class="text-xs text-slate-500">${escapeHTML(p.address)}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="font-mono text-xs text-slate-700">${escapeHTML(p.phone)}</div>
+              <span class="inline-block mt-0.5 px-2 py-0.5 rounded bg-red-50 text-brandRed text-[11px] font-bold">
+                ${escapeHTML(p.blood)}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">
+                ${escapeHTML(p.role)}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <button
+                type="button"
+                onclick="toggleAdminCheckIn('${p.id}')"
+                class="px-2.5 py-1 rounded-full text-xs font-bold transition ${
+                  p.checkedIn
+                    ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                    : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+                }"
+              >
+                ${p.checkedIn ? '✓ উপস্থিত' : '• অপেক্ষমাণ'}
+              </button>
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  title="কার্ড ও পাস দেখুন"
+                  onclick="openRecordInCardView('${p.id}')"
+                  class="p-2 rounded-lg bg-brandNavy/10 text-brandNavy hover:bg-brandNavy hover:text-white transition"
+                >
+                  <i data-lucide="id-card" class="w-4 h-4"></i>
+                </button>
+                <button
+                  type="button"
+                  title="মুছে ফেলুন"
+                  onclick="deleteSingleRecord('${p.id}')"
+                  class="p-2 rounded-lg bg-red-50 text-brandRed hover:bg-brandRed hover:text-white transition"
+                >
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+
+      lucide.createIcons();
+    }
+
+    function toggleAdminCheckIn(id) {
+      const idx = participants.findIndex((p) => p.id === id);
+      if (idx === -1) return;
+      participants[idx].checkedIn = !participants[idx].checkedIn;
+      persistParticipants();
+      if (activeCardPerson && activeCardPerson.id === id) {
+        renderPassAndIdCard(participants[idx]);
+      }
+      showToast('উপস্থিতির স্ট্যাটাস হালনাগাদ করা হয়েছে।', 'info');
+    }
+
+    function openRecordInCardView(id) {
+      const person = participants.find((p) => p.id === id);
+      if (!person) return;
+      renderPassAndIdCard(person);
+      switchMainTab('register');
+      document.getElementById('card-showcase-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function deleteSingleRecord(id) {
+      showConfirmDialog(
+        'রেকর্ড মুছে ফেলুন',
+        `আপনি কি নিশ্চিতভাবে আইডি (${id}) তালিকা থেকে মুছে ফেলতে চান?`,
+        () => {
+          participants = participants.filter((p) => p.id !== id);
+          persistParticipants();
+          showToast('রেকর্ডটি মুছে ফেলা হয়েছে।', 'success');
+        }
+      );
+    }
+
+    function clearAllRegistrationsConfirm() {
+      showConfirmDialog(
+        'সব রেকর্ড মুছে ফেলুন',
+        'আপনি কি নিশ্চিতভাবে সকল নিবন্ধন রেকর্ড মুছে ফেলতে চান? প্রয়োজনে আগে CSV বা JSON ব্যাকআপ ডাউনলোড করে নিন।',
+        () => {
+          participants = [];
+          persistParticipants();
+          showToast('সকল রেকর্ড মুছে ফেলা হয়েছে।', 'info');
+        }
+      );
+    }
+
+    // Settings Form Submit
+    document.getElementById('admin-settings-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      settings.orgName = document.getElementById('set-org-name').value.trim();
+      settings.orgTagline = document.getElementById('set-org-tagline').value.trim();
+      settings.eventName = document.getElementById('set-event-name').value.trim();
+      settings.eventDate = document.getElementById('set-event-date').value.trim();
+      settings.eventVenue = document.getElementById('set-event-venue').value.trim();
+      settings.adminPassword = document.getElementById('set-admin-password').value.trim() || 'admin2017';
+
+      persistSettings();
+      showToast('ইভেন্ট, সংস্থা ও পাসওয়ার্ড সেটিংস সংরক্ষিত হয়েছে!', 'success');
+    });
+
+    function onCustomLogoSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      readAndCompressImage(file, 260, (dataUrl) => {
+        settings.customLogo = dataUrl;
+        persistSettings();
+        showToast('নতুন লোগো সফলভাবে সংরক্ষিত হয়েছে!', 'success');
+      });
+    }
+
+    function restoreDefaultLogo() {
+      settings.customLogo = null;
+      persistSettings();
+      showToast('ডিফল্ট SVG লোগো পুনরুদ্ধার করা হয়েছে।', 'info');
+    }
+
+    // CSV / Excel Export & JSON Backup / Restore
+    function exportParticipantsCSV() {
+      if (participants.length === 0) {
+        showToast('এক্সপোর্ট করার মতো কোনো রেকর্ড নেই।', 'error');
+        return;
+      }
+
+      const headers = [
+        'Registration ID',
+        'Full Name',
+        'Role',
+        'Phone',
+        'Email',
+        'Blood Group',
+        'Event Name',
+        'Address',
+        'Checked In',
+      ];
+
+      const csvEscape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+      const lines = [
+        headers.map(csvEscape).join(','),
+        ...participants.map((p) =>
+          [
+            p.id,
+            p.name,
+            p.role,
+            p.phone,
+            p.email,
+            p.blood,
+            p.eventName,
+            p.address,
+            p.checkedIn ? 'Yes' : 'No',
+          ]
+            .map(csvEscape)
+            .join(',')
+        ),
+      ];
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Protishruti_Registrations_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV/Excel ফাইল ডাউনলোড হয়েছে!', 'success');
+    }
+
+    function exportBackupJSON() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        settings,
+        participants,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Protishruti_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON ব্যাকআপ ফাইল ডাউনলোড হয়েছে!', 'success');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.participants)) {
+            showToast('সঠিক JSON ব্যাকআপ ফাইল নির্বাচন করুন।', 'error');
+            return;
+          }
+          participants = parsed.participants;
+          if (parsed.settings && typeof parsed.settings === 'object') {
+            settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+            persistSettings();
+          }
+          persistParticipants();
+          if (participants.length > 0) {
+            renderPassAndIdCard(participants[0]);
+          }
+          showToast('ব্যাকআপ থেকে সকল তথ্য রিস্টোর হয়েছে!', 'success');
+        } catch (err) {
+          console.error('JSON import error:', err);
+          showToast('JSON ফাইলটি পড়া যায়নি।', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // Copy Git CLI Commands
+    function copyGitCommands() {
+      const text = document.getElementById('git-commands-text').textContent;
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      document.body.appendChild(helper);
+      helper.select();
+      try {
+        document.execCommand('copy');
+        showToast('Git কমান্ড কপি করা হয়েছে!', 'success');
+      } catch (err) {
+        showToast('কপি করা যায়নি, ম্যানুয়ালি কপি করুন।', 'error');
+      }
+      document.body.removeChild(helper);
+    }
+
+    // UI Helpers: Toast, Confirm Dialog & HTML Escape
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const palette = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-brandRed text-white',
+        info: 'bg-brandNavy text-white',
+      };
+      toast.className = `${
+        palette[type] || palette.info
+      } px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 pointer-events-auto transition-opacity duration-300`;
+      toast.innerHTML = `
+        <span>${escapeHTML(message)}</span>
+        <button type="button" onclick="this.parentElement.remove()" class="text-white/80 hover:text-white font-bold">✕</button>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function showConfirmDialog(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      cancelBtn.onclick = close;
+      okBtn.onclick = () => {
+        close();
+        onConfirm();
+      };
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
